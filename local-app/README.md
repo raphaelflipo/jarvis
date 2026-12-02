@@ -28,7 +28,9 @@ Ce dossier contient l’édition **web installable**. Les nouveaux conteneurs na
 
 ## Confidentialité
 
-Les messages et les réponses ne sont envoyés à aucun service d’IA. L’historique courant est enregistré dans le stockage local du navigateur, sans chiffrement applicatif ; il est visible aux personnes utilisant le même profil. Les réglages permettent d’effacer l’historique et les modèles. Aucune télémétrie, clé API ni connexion à un compte.
+Le navigateur exécute le modèle et conserve les messages en mémoire par défaut jusqu’au rechargement ou à la fermeture de l’onglet. Dans les réglages, on peut choisir de conserver les 40 derniers messages dans ce profil de navigateur. Les onglets Jarvis du même profil partagent alors la conversation et son réglage. Le stockage IndexedDB est lisible par les personnes ayant accès à ce profil.
+
+Le bouton « Effacer l’historique » retire la conversation et l’éventuel historique d’une ancienne version. Après une mise à jour, les messages sauvegardés par l’ancienne version sont disponibles via « Restaurer et conserver l’ancien historique ». L’activation de cette option récupère la conversation précédente avec l’accord de l’utilisateur. Les modèles se gèrent séparément.
 
 La première visite télécharge les fichiers depuis GitHub Pages ; le téléchargement des modèles contacte Hugging Face et son infrastructure de fichiers. Ces services reçoivent les informations habituelles de connexion (par exemple l’adresse IP), **pas les messages de conversation**. Le modèle et le moteur sont figés à des versions précises. Le téléchargement utilise HTTPS.
 
@@ -36,14 +38,14 @@ La première visite télécharge les fichiers depuis GitHub Pages ; le télécha
 
 Tous les fichiers HTML/CSS/JS sont modifiables. Aucun assemblage n’est nécessaire : le moteur est inclus dans `vendor/`. Servir ce répertoire avec HTTPS ou, pour le développement, `python3 -m http.server 18765 --bind 127.0.0.1 --directory local-app` depuis la racine du dépôt. L’ouverture directe en `file://` ne fonctionne pas avec les workers/service workers.
 
-Depuis ce dossier, `npm test` exécute les tests du cache et du service worker sans installation de dépendances. Pour publier l’application sur un site statique, conserver ensemble les fichiers `.wasm`, les licences et le service worker. Dans `sw.js`, mettre à jour le nom du cache de l’interface après une modification distribuée et celui du moteur seulement après un changement de version du moteur. Les modèles sont téléchargés à la demande.
+Depuis ce dossier, `npm test` vérifie le cache, le service worker et l’historique avec deux clients simulés, sans installation de dépendances. Les tests de navigateur utilisent le site servi localement. Vérifier le chargement à froid, la réouverture hors ligne, l’effacement depuis un autre onglet et la migration d’une version antérieure avec des données de test.
 
-Moteur : Transformers.js 3.8.1 et ONNX Runtime Web 1.22.0-dev.20250409-89f8206ba4 (version fournie par ce paquet Transformers.js), WASM mono-thread, sans WebGPU obligatoire. Fichiers pris dans le paquet officiel npm `@huggingface/transformers@3.8.1`, avec `transformers.min.js`, `ort-wasm-simd-threaded.jsep.mjs` et `.wasm`. La version exacte et les révisions des modèles sont définies dans `models.js`.
+Le moteur utilise Transformers.js 3.8.1 et ONNX Runtime Web 1.22.0-dev.20250409-89f8206ba4 en WASM mono-thread. Les trois fichiers proviennent de la même distribution `@huggingface/transformers@3.8.1`. Pour remplacer le moteur, publier ensemble les trois fichiers, leur version et leurs empreintes SHA-256 dans `engine.js` ainsi que les licences correspondantes. Incrémenter aussi la version du cache de l’interface dans `sw.js`. Les révisions des modèles sont définies dans `models.js`.
 
 ## Version web bilingue
 
-- Ouvrir `?lang=fr` ou `?lang=en` pour choisir la langue de l’interface. Le choix est conservé dans le navigateur. La conversation et les modèles déjà stockés sont accessibles dans les deux langues.
-- L’interface se place en cache dès la première visite. Les 22 528 676 octets du moteur sont récupérés lors du premier chargement du modèle. Le service worker réutilise les fichiers moteur de la version web précédente s’ils sont encore présents.
+- Ouvrir `?lang=fr` ou `?lang=en` pour choisir la langue de l’interface. Le choix et les modèles déjà téléchargés sont partagés entre les deux langues. Une conversation reste disponible après rechargement si sa conservation a été activée.
+- L’interface se place en cache dès la première visite. Le chargement du modèle appelle le moteur au besoin. Le service worker fournit ses trois fichiers lorsqu’il dispose de l’ensemble vérifié. Au passage d’une version à l’autre, il vérifie les fichiers moteur en cache avant de les réutiliser. La migration conserve les poids du modèle et les blocs en cours de téléchargement.
 - Une relance réutilise les fichiers complets déjà enregistrés. Les poids ONNX peuvent reprendre au premier bloc manquant de 4 Mio sur un serveur exposant Content-Range, dans un navigateur disposant de CacheStorage et de Web Locks. Le modèle complet entre dans son cache seulement après assemblage. Sans support des plages, le prochain essai télécharge le fichier entier. L’état « Prêt hors ligne » requiert le modèle et les fichiers du moteur en cache. Le navigateur peut retirer ces fichiers s’il libère de l’espace.
 - La recommandation emploie le signal approximatif de mémoire quand le navigateur le fournit. La vitesse affichée correspond au nombre de tokens produits par le moteur divisé par la durée de génération. Elle varie selon le modèle, la demande et l’appareil.
 

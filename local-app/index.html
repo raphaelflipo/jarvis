@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#edf4e8">
+    <meta name="theme-color" content="#edeef8">
     <meta name="description" content="Jarvis Local : une interface de conversation avec une IA exécutée sur votre appareil, sans compte. Téléchargez un modèle compatible pour commencer.">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -19,7 +19,7 @@
     <script type="module" src="./app.js"></script>
   </head>
   <body>
-    <a class="skip-link" href="#prompt"><span data-en="Skip to the conversation">Aller à la conversation</span></a>
+    <a class="skip-link" href="#content"><span data-en="Skip to content">Aller au contenu</span></a>
     <div class="ambient ambient-one" aria-hidden="true"></div>
     <div class="ambient ambient-two" aria-hidden="true"></div>
 
@@ -44,7 +44,7 @@
         </div>
       </header>
 
-      <main class="main-layout">
+      <main class="main-layout" id="content" tabindex="-1">
         <aside class="sidebar" aria-label="Préparation de Jarvis" data-en-aria-label="Jarvis setup">
           <section class="intro-card">
             <span class="eyebrow"><span class="tiny-dot" aria-hidden="true"></span><span data-en="No account or subscription">Sans compte · sans abonnement</span></span>
@@ -119,7 +119,7 @@
               <label class="sr-only" for="prompt"><span data-en="Your message to Jarvis">Votre message à Jarvis</span></label>
               <textarea id="prompt" rows="2" maxlength="4000" placeholder="Votre question ou le texte à reformuler…" data-en-placeholder="Your question or the passage to rewrite…" autocomplete="off" enterkeyhint="enter" aria-describedby="composer-help"></textarea>
               <div class="composer-toolbar">
-                <span class="composer-hint" id="composer-help"><span class="tiny-dot" aria-hidden="true"></span><span data-en="Local chat">Discussion locale</span></span>
+                <span class="composer-hint" id="composer-help"><span class="tiny-dot" aria-hidden="true"></span><span id="history-mode" data-en="Session history">Historique de session</span></span>
                 <div class="composer-buttons">
                   <button class="button button-stop" id="stop-button" type="button" hidden><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2" fill="currentColor"/></svg><span id="stop-label">Arrêter</span></button>
                   <button class="send-button" id="send-button" type="submit" aria-label="Envoyer le message" data-en-aria-label="Send message" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -139,10 +139,28 @@
         <section class="settings-section">
           <h3><span data-en="On this device">Sur cet appareil</span></h3>
           <p><span data-en="The model runs in your browser and your messages stay there. The initial download connects to Hugging Face and its file infrastructure, which receive standard connection information such as your IP address.">Le modèle s’exécute dans votre navigateur et vos messages y restent. Le téléchargement initial contacte Hugging Face et son infrastructure de fichiers, qui reçoivent les informations habituelles de connexion, comme l’adresse IP.</span></p>
-          <p><span data-en="This browser profile keeps the last 40 messages from the current conversation. You can clear them below. Your browser may delete stored data to free space, which would require downloading the model again.">Ce profil de navigateur conserve les 40 derniers messages de la conversation en cours. Vous pouvez les effacer ci-dessous. Le navigateur peut effacer ses données pour libérer de la place, auquel cas il faut télécharger de nouveau le modèle.</span></p>
+          <p><span data-en="By default, messages stay in this tab until it is closed or reloaded. If you choose to save them, the last 40 messages are available in Jarvis tabs in this browser profile. Model files are stored separately.">Par défaut, les messages restent dans cet onglet jusqu’à sa fermeture ou son rechargement. Si vous choisissez de les conserver, les 40 derniers messages sont disponibles dans les onglets Jarvis de ce profil de navigateur. Les fichiers des modèles sont stockés séparément.</span></p>
         </section>
         <section class="settings-section"><h3><span data-en="What Jarvis can do">Ce que Jarvis peut faire</span></h3><p><span data-en="Jarvis can respond to messages and help you write and think through the text you share. This edition runs independently of your other apps and has no device controls.">Répondre à vos messages, vous aider à écrire et réfléchir à partir du texte que vous partagez. Cette version autonome n’ouvre pas vos autres applications et n’agit pas sur votre appareil.</span></p><p class="field-help"><span data-en="Results and speed vary with the model, browser and device. Check important information.">Les résultats et la rapidité varient selon le modèle, le navigateur et le matériel. Vérifiez les informations importantes.</span></p></section>
-        <section class="settings-section settings-data"><h3><span data-en="Manage your data">Gérer vos données</span></h3><div class="data-action"><div><strong><span data-en="Saved conversation">Conversation enregistrée</span></strong><p><span data-en="Clear the history saved here.">Effacer l’historique conservé ici.</span></p></div><button class="button button-secondary" id="clear-history" type="button"><span data-en="Clear history">Effacer l’historique</span></button></div><div class="data-action"><div><strong><span data-en="Downloaded models">Modèles téléchargés</span></strong><p><span data-en="Free up space on this device. You will need to download the models again.">Libérer leur espace sur cet appareil. Un nouveau téléchargement sera nécessaire.</span></p></div><button class="button button-secondary" id="delete-model" type="button"><span data-en="Delete models">Supprimer les modèles</span></button></div></section>
+        <section class="settings-section settings-data" aria-labelledby="data-title">
+          <h3 id="data-title"><span data-en="Manage your data">Gérer vos données</span></h3>
+          <label class="history-choice">
+            <input id="remember-history" type="checkbox" aria-describedby="history-detail" disabled>
+            <span data-en="Save this conversation in this browser profile">Conserver cette conversation dans ce profil de navigateur</span>
+          </label>
+          <p id="history-detail" class="field-help"><span data-en="Turning this off clears saved messages.">Désactiver ce réglage efface les messages conservés.</span></p>
+          <p id="legacy-history-detail" class="field-help" hidden><span data-en="Restoring the previous history replaces the current conversation and saves it in this browser profile.">Restaurer l’ancien historique remplace la conversation en cours et la conserve dans ce profil de navigateur.</span></p>
+          <button class="button button-secondary" id="restore-history" type="button" aria-describedby="legacy-history-detail" hidden><span data-en="Restore and save previous history">Restaurer et conserver l’ancien historique</span></button>
+          <div class="data-action">
+            <div><strong><span data-en="Conversation history">Historique de la conversation</span></strong><p><span data-en="Clear current messages and any history kept from a previous version.">Effacer les messages actuels et tout historique d’une version précédente.</span></p></div>
+            <button class="button button-secondary" id="clear-history" type="button"><span data-en="Clear history">Effacer l’historique</span></button>
+          </div>
+          <p id="history-feedback" role="status" class="field-help"></p>
+          <div class="data-action">
+            <div><strong><span data-en="Downloaded models">Modèles téléchargés</span></strong><p><span data-en="Free up space on this device. You will need to download the models again.">Libérer leur espace sur cet appareil. Un nouveau téléchargement sera nécessaire.</span></p></div>
+            <button class="button button-secondary" id="delete-model" type="button"><span data-en="Delete models">Supprimer les modèles</span></button>
+          </div>
+        </section>
       </div>
     </dialog>
     <noscript><p class="noscript-note"><span data-en="Enable JavaScript to load a model and use Jarvis Local.">Activez JavaScript pour charger le modèle et utiliser Jarvis Local.</span></p></noscript>

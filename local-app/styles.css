@@ -175,6 +175,10 @@ textarea:focus-visible { outline: none; }
 .data-action strong { font-size: 12px; font-weight: 600; }
 .data-action p { margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.6; }
 .data-action .button { flex: 0 0 auto; font-size: 11px; max-width: 150px; }
+.history-choice { display: flex; align-items: center; gap: .65rem; min-height: 44px; font-size: .85rem; }
+.history-choice input { width: 1.15rem; height: 1.15rem; margin: 0; flex: none; accent-color: var(--grass-dark); }
+#restore-history { margin-block: .7rem; }
+#history-feedback:empty { display: none; }
 .noscript-note { position: fixed; inset: auto 16px 16px; z-index: 10; padding: 16px; border-radius: 14px; background: #fff3eb; color: #87442e; text-align: center; box-shadow: var(--shadow); }
 
 @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }

@@ -12,6 +12,7 @@ const { MODELS, MODEL_CACHE, modelURL, boundedHistory } = await import(
   `data:text/javascript;base64,${Buffer.from(modelSource).toString('base64')}`
 );
 const swSource = await readFile(path.join(appDir, 'sw.js'), 'utf8');
+const engineSource = await readFile(path.join(appDir, 'engine.js'), 'utf8');
 const html = await readFile(path.join(appDir, 'index.html'), 'utf8');
 
 function absolute(value) {
@@ -67,8 +68,9 @@ function serviceWorker({ missingAsset } = {}) {
     async keys() { return [...stores.keys()]; },
     async delete(name) { return stores.delete(name); },
   };
-  vm.runInNewContext(swSource, {
-    URL, Request,
+  const script = engineSource.replaceAll('export ', '') + '\n' + swSource.replace(/^import .*?;\n/, '');
+  vm.runInNewContext(script, {
+    URL, Request, Response,
     caches,
     fetch: async request => {
       networkRequests.push(absolute(request));
@@ -161,6 +163,10 @@ test('manifest and HTML assets work from a GitHub Pages subdirectory', async () 
     assert.ok(url.pathname.startsWith(base.pathname), `Manifest ${key} escapes deployment path`);
   }
   assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.theme_color, manifest.background_color);
+  assert.equal(manifest.theme_color, html.match(/<meta name="theme-color" content="([^"]+)">/)?.[1]);
+  const styles = await readFile(path.join(appDir, 'styles.css'), 'utf8');
+  assert.equal(manifest.background_color, [...styles.matchAll(/--page:\s*(#[\da-f]{6})/gi)].at(-1)?.[1]);
   assert.ok(manifest.icons.some(icon => icon.sizes === '192x192'));
   assert.ok(manifest.icons.some(icon => icon.sizes === '512x512'));
   for (const icon of manifest.icons) await localAsset(icon.src);
@@ -191,7 +197,7 @@ test('service worker installation caches the shell and defers inference assets',
   await sw.lifecycle('install');
   for (const file of [
     './', 'index.html', 'styles.css', 'app.js', 'models.js', 'inference-worker.js',
-    'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+    'history.js', 'engine.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   ]) {
     assert.ok(sw.downloaded.includes(absolute(file)), `Not available after an offline shell restart: ${file}`);
   }

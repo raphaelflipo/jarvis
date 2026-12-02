@@ -1,8 +1,10 @@
 import { PARTIAL_CACHE } from './download.js';
 import { MODEL_CACHE, MODELS, boundedHistory, cacheState, restoreHistory } from './models.js';
+import { ENGINE_BYTES, engineAvailable } from './engine.js';
+import { createHistoryStore, initialHistory } from './history.js';
 
 const $ = id => document.getElementById(id);
-const storeKey = 'jarvis-local-history-v1';
+const legacyHistoryKey = 'jarvis-local-history-v1';
 const languageKey = 'jarvis-local-language';
 const readStored = key => {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -16,11 +18,6 @@ const language = english ? 'en' : 'fr';
 const t = (fr, en) => english ? en : fr;
 const native = Boolean(document.querySelector('meta[name="jarvis-native"]'));
 const number = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
-const engineFiles = [
-  './vendor/transformers.min.js',
-  './vendor/ort-wasm-simd-threaded.jsep.mjs',
-  './vendor/ort-wasm-simd-threaded.jsep.wasm',
-];
 
 document.documentElement.lang = language;
 if (preferred === 'fr' || preferred === 'en') writeStored(languageKey, language);
@@ -45,7 +42,12 @@ const welcomeTemplate = $('messages').querySelector('.empty-state').cloneNode(tr
 let worker, ready = false, busy = false, loadedKey, generating = false, installPrompt, modelCached = false, replyNode;
 let operation = 0, deleting = false, partial = false, renderFrame = 0;
 let messages = [];
-try { messages = restoreHistory(JSON.parse(readStored(storeKey) || '[]')); } catch { /* Malformed local data is ignored. */ }
+let historyState = initialHistory;
+let historyQueue = Promise.resolve();
+let historySequence = 0;
+let historyAvailable = false;
+let historyEditing = false;
+const historyStore = createHistoryStore(adoptHistory);
 const selected = readStored('jarvis-local-model');
 if (Object.hasOwn(MODELS, selected)) $('model-select').value = selected;
 const modelNote = $('model-note');
@@ -70,10 +72,51 @@ function error(text = '') {
   $('error').hidden = !text;
 }
 
-function save() {
-  if (!writeStored(storeKey, JSON.stringify(messages.slice(-40)))) {
-    error(t('La conversation fonctionne. Ce navigateur n’a pas pu enregistrer l’historique.', 'You can keep chatting. This browser could not save the history.'));
+function historyFeedback(text = '') {
+  $('history-feedback').textContent = text;
+}
+
+function showHistorySettings() {
+  $('remember-history').checked = historyState.enabled;
+  $('remember-history').disabled = !historyAvailable || historyEditing || busy;
+  const legacyAvailable = readStored(legacyHistoryKey) !== null;
+  $('restore-history').hidden = !legacyAvailable;
+  $('legacy-history-detail').hidden = !legacyAvailable;
+  $('restore-history').disabled = !historyAvailable || historyEditing || busy;
+  $('clear-history').disabled = historyEditing || busy;
+  $('history-mode').textContent = historyState.enabled ? t('Historique conservé', 'History saved') : t('Historique de session', 'Session history');
+}
+
+function adoptHistory(next) {
+  if (next.revision <= historyState.revision) return;
+  historySequence++;
+  historyState = next;
+  if (generating) {
+    operation++;
+    cancelAnimationFrame(renderFrame);
+    renderFrame = 0;
+    endWorker();
+    idleStatus();
+    error(t('La conversation a changé dans un autre onglet. Chargez le modèle pour reprendre.', 'The conversation changed in another tab. Load the model to continue.'));
   }
+  messages = restoreHistory(next.messages);
+  render();
+  historyFeedback(t('Conversation synchronisée avec ce profil.', 'Conversation synced with this browser profile.'));
+  controls();
+}
+
+function save() {
+  if (!historyAvailable || !historyState.enabled) return;
+  const sequence = historySequence;
+  const snapshot = restoreHistory(messages);
+  historyQueue = historyQueue.then(async () => {
+    if (sequence !== historySequence) return;
+    const { state, applied } = await historyStore.save(historyState.revision, snapshot);
+    if (applied && state.revision >= historyState.revision) historyState = state;
+    else adoptHistory(state);
+  }).catch(() => {
+    error(t('Ce navigateur n’a pas pu conserver la conversation.', 'This browser could not save the conversation.'));
+  });
 }
 
 function append(role, content) {
@@ -99,7 +142,7 @@ function render() {
 
 function controls() {
   const currentReady = ready && loadedKey === $('model-select').value;
-  $('send-button').disabled = !currentReady || busy || !$('prompt').value.trim();
+  $('send-button').disabled = !currentReady || busy || historyEditing || !$('prompt').value.trim();
   $('load-model').disabled = !compatible || busy || currentReady;
   $('load-model-label').textContent = currentReady
     ? t('Modèle chargé', 'Model loaded')
@@ -107,9 +150,9 @@ function controls() {
   $('model-select').disabled = busy;
   $('stop-button').hidden = !busy || deleting;
   $('stop-label').textContent = generating ? t('Arrêter la réponse', 'Stop reply') : t('Annuler le chargement', 'Cancel loading');
-  $('new-chat').disabled = busy;
+  $('new-chat').disabled = busy || historyEditing;
   $('delete-model').disabled = busy;
-  $('clear-history').disabled = busy;
+  showHistorySettings();
   $('messages').setAttribute('aria-busy', String(generating));
 }
 
@@ -121,8 +164,28 @@ function idleStatus() {
 async function hasEngine() {
   if (native) return true;
   try {
-    return (await Promise.all(engineFiles.map(file => caches.match(new URL(file, import.meta.url))))).every(Boolean);
+    return await engineAvailable(import.meta.url);
   } catch { return false; }
+}
+
+async function waitForEngineDelivery() {
+  if (native || navigator.serviceWorker?.controller) return;
+  const serviceWorker = navigator.serviceWorker;
+  if (!serviceWorker) throw new Error('Service worker unavailable');
+  await new Promise((resolve, reject) => {
+    const check = () => {
+      if (!serviceWorker.controller) return;
+      clearTimeout(timer);
+      serviceWorker.removeEventListener('controllerchange', check);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      serviceWorker.removeEventListener('controllerchange', check);
+      reject(new Error('Service worker did not take control'));
+    }, 5000);
+    serviceWorker.addEventListener('controllerchange', check);
+    check();
+  });
 }
 
 async function readyStatus() {
@@ -182,10 +245,9 @@ async function load() {
   const attempt = ++operation;
   busy = true;
   controls();
-  const cached = await cacheState(key);
+  const [cached, engineCached] = await Promise.all([cacheState(key), hasEngine()]);
   if (attempt !== operation) return;
-  if (!navigator.onLine && !(cached.complete && await hasEngine())) {
-    if (attempt !== operation) return;
+  if (!navigator.onLine && !(cached.complete && engineCached)) {
     busy = false;
     controls();
     error(t('Connectez-vous pour terminer le téléchargement du modèle et du moteur.', 'Connect to the internet to finish downloading the model and engine.'));
@@ -195,8 +257,9 @@ async function load() {
   try {
     const storage = await navigator.storage?.estimate?.();
     if (attempt !== operation) return;
-    const required = cached.weights ? 12000000 : MODELS[key].bytes * 1.1;
-    if (!cached.complete && storage?.quota && storage.quota - (storage.usage || 0) < required) {
+    const modelBytes = cached.complete ? 0 : cached.weights ? 12000000 : MODELS[key].bytes * 1.1;
+    const required = modelBytes + (engineCached ? 0 : ENGINE_BYTES);
+    if (required && storage?.quota && storage.quota - (storage.usage || 0) < required) {
       busy = false;
       controls();
       error(t('Libérez de l’espace dans le navigateur ou sélectionnez le modèle léger.', 'Free up browser storage or select the smaller model.'));
@@ -204,6 +267,11 @@ async function load() {
     }
     await navigator.storage?.persist?.();
   } catch { /* Storage estimation and persistence are optional. */ }
+  try { await waitForEngineDelivery(); }
+  catch {
+    if (attempt === operation) failed(t('Le navigateur n’a pas pu préparer le moteur local. Rechargez Jarvis pour réessayer.', 'The browser could not prepare the local engine. Reload Jarvis to retry.'), true);
+    return;
+  }
   if (attempt !== operation) return;
   endWorker();
   busy = true;
@@ -264,6 +332,10 @@ async function load() {
       readyStatus();
       controls();
     } else if (data.type === 'error') {
+      if (data.phase === 'engine') {
+        failed(t('Le moteur local n’a pas pu être chargé. Vérifiez la connexion et l’espace disponible, puis rechargez Jarvis.', 'The local engine could not load. Check the connection and available storage, then reload Jarvis.'), true);
+        return;
+      }
       const loading = data.phase === 'load';
       failed(loading
         ? t('Le chargement a échoué. Vérifiez la connexion et le stockage, ou choisissez SmolLM2 si la mémoire est limitée.', 'Loading failed. Check your connection and storage, or choose SmolLM2 if memory is limited.')
@@ -274,7 +346,7 @@ async function load() {
     if (attempt !== operation || active !== worker) return;
     failed(t('Le navigateur a interrompu le moteur. Réessayez avec le modèle léger.', 'The browser interrupted the engine. Try again with the smaller model.'), !generating);
   };
-  worker.postMessage({ type: 'load', key, offline: cached.complete || !navigator.onLine });
+  worker.postMessage({ type: 'load', key, offline: cached.complete || !navigator.onLine, native });
 }
 
 function updateModelNote() {
@@ -295,7 +367,7 @@ $('model-select').addEventListener('change', () => {
 $('chat-form').addEventListener('submit', event => {
   event.preventDefault();
   const text = $('prompt').value.trim();
-  if (!ready || busy || !text || loadedKey !== $('model-select').value) return;
+  if (!ready || busy || historyEditing || !text || loadedKey !== $('model-select').value) return;
   error();
   const content = text.slice(0, 4000);
   messages.push({ role: 'user', content });
@@ -327,9 +399,77 @@ $('stop-button').addEventListener('click', () => {
   status(t('Arrêté · Chargez le modèle pour reprendre', 'Stopped · Load the model to continue'));
   controls();
 });
-function clearHistory() { messages = []; save(); render(); }
-$('new-chat').addEventListener('click', clearHistory);
-$('clear-history').addEventListener('click', () => { clearHistory(); $('settings-dialog').close(); });
+function removeLegacyHistory() {
+  try {
+    localStorage.removeItem(legacyHistoryKey);
+    return true;
+  } catch { return false; }
+}
+
+async function changeHistory(change, feedback) {
+  if (busy || historyEditing) return;
+  historyEditing = true;
+  historySequence++;
+  controls();
+  await historyQueue;
+  try {
+    await change();
+    historyFeedback(feedback);
+  } catch {
+    historyFeedback(t('Le navigateur n’a pas pu enregistrer ce réglage.', 'The browser could not save this setting.'));
+  } finally {
+    historyEditing = false;
+    controls();
+  }
+}
+
+async function setHistory(enabled, snapshot) {
+  const { state, applied } = await historyStore.setEnabled(enabled, snapshot, enabled ? historyState.revision : undefined);
+  if (!applied) {
+    adoptHistory(state);
+    throw new Error('Conversation changed before the setting was saved');
+  }
+  if (state.revision < historyState.revision) return;
+  historyState = state;
+  messages = restoreHistory(state.messages);
+  render();
+}
+
+$('remember-history').addEventListener('change', event => {
+  const enabled = event.target.checked;
+  changeHistory(async () => {
+    await setHistory(enabled, messages);
+    if (!enabled && !removeLegacyHistory()) throw new Error('Legacy history not cleared');
+  }, enabled
+    ? t('Les messages seront conservés dans ce profil.', 'Messages will be saved in this browser profile.')
+    : t('Historique effacé. Les prochains messages resteront dans cet onglet.', 'History cleared. New messages will stay in this tab.'));
+});
+
+$('restore-history').addEventListener('click', () => changeHistory(async () => {
+  const previous = restoreHistory(JSON.parse(readStored(legacyHistoryKey) || '[]'));
+  if (!previous.length) throw new Error('Legacy history unavailable');
+  await setHistory(true, previous);
+  if (!removeLegacyHistory()) throw new Error('Legacy history not cleared');
+}, t('L’ancien historique est maintenant conservé dans ce profil.', 'Previous history is now saved in this browser profile.')));
+
+function clearConversation(eraseLegacy = false) {
+  return changeHistory(async () => {
+    if (historyAvailable && (eraseLegacy || historyState.enabled)) {
+      const { state } = await historyStore.clear();
+      if (state.revision >= historyState.revision) historyState = state;
+    }
+    messages = [];
+    render();
+    if (eraseLegacy && !removeLegacyHistory()) throw new Error('Legacy history not cleared');
+  }, t('Conversation effacée.', 'Conversation cleared.'));
+}
+
+$('new-chat').addEventListener('click', () => clearConversation());
+$('clear-history').addEventListener('click', () => clearConversation(true));
+$('open-settings').addEventListener('click', showHistorySettings);
+window.addEventListener('storage', event => {
+  if (event.key === legacyHistoryKey || event.key === null) showHistorySettings();
+});
 $('delete-model').addEventListener('click', async () => {
   if (busy) return;
   operation++;
@@ -371,7 +511,7 @@ for (const name of ['online', 'offline']) window.addEventListener(name, () => {
 if (native) {
   document.querySelector('.install-help').hidden = true;
 } else if ('serviceWorker' in navigator && window.isSecureContext) {
-  navigator.serviceWorker.register('./sw.js', { scope: './' }).then(registration => {
+  navigator.serviceWorker.register('./sw.js', { scope: './', type: 'module', updateViaCache: 'none' }).then(registration => {
     const announceUpdate = () => error(t('Une mise à jour est prête. Fermez les fenêtres de Jarvis puis rouvrez l’application.', 'An update is ready. Close the Jarvis windows, then reopen the app.'));
     if (registration.waiting) announceUpdate();
     registration.addEventListener('updatefound', () => {
@@ -382,6 +522,12 @@ if (native) {
     });
   }).catch(() => error(t('Le navigateur n’a pas pu préparer l’interface hors ligne.', 'The browser could not prepare the offline interface.')));
 }
-if (messages.length) render();
+historyStore.read().then(state => {
+  historyAvailable = true;
+  adoptHistory(state);
+  showHistorySettings();
+}).catch(() => {
+  historyFeedback(t('Le stockage des conversations est indisponible dans ce navigateur.', 'Conversation storage is unavailable in this browser.'));
+});
 updateModelNote();
 idleStatus();
