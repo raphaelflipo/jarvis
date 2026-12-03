@@ -1,21 +1,22 @@
 # Jarvis
 
-Assistant personnel local de Raphaël Flipo. **Agent Mac 3.3.0-rc.1 et Local 3.3.0-rc.2 sont des versions de validation**, avec des paquets natifs et des niveaux de vérification distincts selon les plateformes.
+Assistant personnel local de Raphaël Flipo.
 
-**[Téléchargements et statuts](https://raphaelflipo.github.io/jarvis/)** · **[Releases](https://github.com/raphaelflipo/jarvis/releases)** · **[Accès web complémentaire](https://raphaelflipo.github.io/jarvis/app/)**
+**[Ouvrir Jarvis Local dans le navigateur](https://raphaelflipo.github.io/jarvis/app/)** · **[Préversion Local 3.3.0-rc.2](https://github.com/raphaelflipo/jarvis/releases/tag/v3.3.0-rc.2)** · **[Préversion Agent Mac 3.3.0-rc.1](https://github.com/raphaelflipo/jarvis/releases/tag/v3.3.0-rc.1)**
 
-| Édition | Installation | Fonctions |
+| Édition | Version proposée | Accès |
 |---|---|---|
-| Mac Apple Silicon | Application autonome dans un DMG ; macOS 14+ | Conversation, agent, fichiers, documents, outils système ; Ollama intégré, MLX facultatif si déjà configuré |
-| Windows x64 | Installateur EXE ; Windows 10+ | Conversation locale avec modèle WebAssembly ; aucun ordinateur distant |
-| Android | APK de production signé ; Android 10+, WebView récent | Conversation locale ; interface et moteur embarqués ; premier téléchargement du modèle nécessaire |
-| iOS/iPadOS | Projet natif et archive pour appareil physique préparés ; iOS 17+ | Conversation locale testée sur simulateur ; **pas de distribution publique iPhone active** |
+| Jarvis Local web | Révision du 2 décembre 2026 | [Application web installable](https://raphaelflipo.github.io/jarvis/app/) et [commit des sources](https://github.com/raphaelflipo/jarvis/commit/0b92df69bf7f406de3446f0623ef32fe7a18f328) |
+| Mac Apple Silicon | Agent 3.3.0-rc.1 · macOS 14+ | [Télécharger le DMG](https://github.com/raphaelflipo/jarvis/releases/download/v3.3.0-rc.1/Jarvis-3.3.0-rc.1-macOS-arm64.dmg) |
+| Windows x64 | Local 3.3.0-rc.2 · Windows 10+ | [Télécharger l’installateur EXE](https://github.com/raphaelflipo/jarvis/releases/download/v3.3.0-rc.2/Jarvis-3.3.0-rc.2-Windows-x64-Setup.exe) |
+| Android | Local 3.3.0-rc.2 · Android 10+ | [Télécharger l’APK signé](https://github.com/raphaelflipo/jarvis/releases/download/v3.3.0-rc.2/Jarvis-3.3.0-rc.2-Android.apk) |
+| iPhone et iPad | Jarvis Local web | [Ouvrir l’édition web dans Safari](https://raphaelflipo.github.io/jarvis/app/) |
 
-Les trois nouvelles éditions de conversation conservent les fonctions de Jarvis Local. Elles ne fournissent pas les outils système de l'agent Mac. Aucun compte ni abonnement n'est nécessaire. Les deux modèles proposés sont petits : SmolLM2 135M (~140 Mo, surtout anglais) et Qwen3 0.6B (~628 Mo, mieux adapté au français). La qualité, la mémoire nécessaire et les performances varient selon l'appareil. Un minimum de 4 Go de RAM est conseillé pour commencer ; davantage pour Qwen3. Il ne s'agit pas d'une certification de chaque téléphone.
+Les éditions Local proposent une conversation sur l’appareil avec SmolLM2 135M (~140 Mo, surtout anglais) ou Qwen3 0.6B (~628 Mo, mieux adapté au français). L’agent Mac inclut aussi les outils système, l’accès aux documents et Ollama. La qualité, la mémoire nécessaire et les performances varient selon l’appareil. Un minimum de 4 Go de RAM est conseillé pour commencer et davantage pour Qwen3.
 
 ## Installer et ouvrir
 
-Consulter la page de téléchargement pour connaître le statut du fichier avant de l'installer.
+Les fichiers natifs ci-dessus sont des préversions de validation. Les conditions d’installation et les contrôles par plateforme figurent sur la [page de téléchargement](https://raphaelflipo.github.io/jarvis/) et dans les [notes des releases](https://github.com/raphaelflipo/jarvis/releases).
 
 - **Mac** : ouvrir le DMG, glisser Jarvis dans Applications puis l'ouvrir. Le menu Jarvis → Installer le modèle local propose le téléchargement initial. Aucun Homebrew, Python externe ou commande de compilation n'est requis. Le paquet est signé ad hoc, **non notarié**, et ne bénéficie pas d'un certificat Developer ID ; macOS peut bloquer l'ouverture. Ne pas désactiver Gatekeeper ni supprimer la quarantaine. Intel n'est pas pris en charge par ce paquet.
 - **Windows** : ouvrir l'EXE et suivre l'assistant, puis choisir un modèle dans Jarvis. Le paquet n'a pas de signature Authenticode ; les avertissements sur un PC personnel restent à évaluer. Les essais d'installation et de réouverture sont effectués sur un runner Windows de GitHub Actions.
