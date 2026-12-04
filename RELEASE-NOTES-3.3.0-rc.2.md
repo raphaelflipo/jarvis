@@ -23,5 +23,3 @@ Mac : voir [Agent Mac RC1](https://github.com/raphaelflipo/jarvis/releases/tag/v
 ## Fonctionnement et limites
 
 Windows, Android et iOS embarquent l'interface, un serveur de fichiers limité à 127.0.0.1 et un moteur WebAssembly exécutant le modèle sur l'appareil. Ils n'exigent aucun ordinateur distant et ne chargent pas simplement le site public. Ils proposent la conversation texte, sans les outils système de l'agent Mac. Internet est nécessaire pour télécharger le premier modèle : SmolLM2 135M (~140 Mo, surtout anglais) ou Qwen3 0.6B (~628 Mo, français plus adapté mais performances limitées). Les réponses peuvent être incorrectes. Les 40 derniers messages sont conservés localement ; le contexte du modèle est plus court. Aucun compte ni abonnement requis.
-
-Les références techniques aux moteurs, modèles, fournisseurs, prompts fonctionnels, licences et droits sont conservées. Les traces facultatives de fabrication ont été retirées des contenus actuels. Trois anciens messages Git restent identifiés dans HISTORIQUE-AUTORISATION.md ; leur réécriture partagée attend un accord distinct et n'a pas été effectuée.

@@ -46,11 +46,9 @@ Les empreintes sont dans `SHA256SUMS.txt` et les associations version/source dan
 
 Une désinstallation ou un nettoyage du stockage peut effacer les conversations et modèles locaux. Les mises à jour Android devront conserver la même clé et augmenter le numéro de build. Aucun essai de migration de données personnelles depuis une ancienne installation réelle n'est annoncé ; les identifiants et chemins de profil existants sont conservés.
 
-## Contenus et références
+## Licences
 
-Les textes actuels ne comportent plus de crédit facultatif de fabrication par un assistant. Les nouveaux commits n'ajoutent aucune signature promotionnelle. Les prompts, noms de fournisseurs, fichiers d'instructions de projet reconnus, modèles et identifiants nécessaires sont conservés. Les licences de bibliothèques et modèles, ainsi que les métadonnées de droits/provenance des illustrations, restent présentes. Aucune origine entièrement humaine n'est affirmée.
-
-Trois anciens messages de commit contiennent encore des mentions facultatives. Aucune réécriture de l'historique, modification de tag existant ou suppression de release antérieure n'a été effectuée. Une proposition séparée est fournie à l'éditeur avant toute opération affectant ces références partagées.
+Le [code de Jarvis](LICENSE) est sous licence MIT. Les [notices des composants et modèles](local-app/THIRD-PARTY-NOTICES.txt) indiquent les licences tierces.
 
 ## Actions extérieures et suites
 
