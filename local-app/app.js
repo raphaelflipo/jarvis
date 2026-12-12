@@ -34,7 +34,7 @@ if (english) {
   link.href = '?lang=fr';
   link.lang = link.hreflang = 'fr';
   link.textContent = 'FR';
-  link.setAttribute('aria-label', 'Interface en français');
+  link.setAttribute('aria-label', 'FR, interface en français');
 }
 $('brand-link').href = '?lang=' + language;
 
