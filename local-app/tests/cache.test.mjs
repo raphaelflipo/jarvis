@@ -6,7 +6,7 @@ import { runInNewContext } from 'node:vm';
 import { ENGINE_BYTES, ENGINE_CACHE, ENGINE_FILES, engineURL, legacyEngineCache } from '../engine.js';
 
 const scope = 'https://example.test/jarvis/app/';
-const shell = 'jarvis-local-shell-3.3.0-rc.2-web.7';
+const shell = 'jarvis-local-shell-3.3.0-rc.2-web.8';
 const modelCache = 'jarvis-local-models-v1';
 const partialCache = 'jarvis-local-downloads-v1';
 const files = Object.keys(ENGINE_FILES);
