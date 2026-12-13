@@ -1,6 +1,6 @@
 import { ENGINE_CACHE, ENGINE_FILES, engineURL, legacyEngineCache, legacyShell, prepareEngine } from './engine.js';
 
-const SHELL_CACHE = 'jarvis-local-shell-3.3.0-rc.2-web.7';
+const SHELL_CACHE = 'jarvis-local-shell-3.3.0-rc.2-web.8';
 const FILES = [
   './', './index.html', './styles.css', './app.js', './models.js', './download.js', './inference-worker.js',
   './history.js', './engine.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
