@@ -22,7 +22,7 @@ npm ci
 npm run dist
 ```
 
-Installateur NSIS dans `native/windows/dist/`. Electron 45.3.1 et electron-builder 26.18.0 sont verrouillés par `package-lock.json`. Windows 10 64 bits ou ultérieur ; essais sur le runner Windows de GitHub Actions. Le paquet n'a pas de certificat Authenticode. Un avertissement SmartScreen reste possible et son comportement sur un PC personnel n'est pas validé.
+Installateur NSIS dans `native/windows/dist/`. Electron 45.7.0 et electron-builder 26.18.0 sont verrouillés par `package-lock.json`. Windows 10 64 bits ou ultérieur ; essais sur le runner Windows de GitHub Actions. Le paquet n'a pas de certificat Authenticode. Un avertissement SmartScreen reste possible et son comportement sur un PC personnel n'est pas validé.
 
 ## Android
 
